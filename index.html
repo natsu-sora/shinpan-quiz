@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>少年サッカー審判 学習クイズ</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif;
+    background: linear-gradient(135deg, #1a5276 0%, #2e86c1 50%, #117a65 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .container {
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    max-width: 640px;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    background: linear-gradient(135deg, #1a5276, #2e86c1);
+    color: #fff;
+    padding: 24px 20px 20px;
+    text-align: center;
+  }
+  .header .logo { font-size: 36px; margin-bottom: 6px; }
+  .header h1 { font-size: 20px; font-weight: 700; letter-spacing: 1px; }
+  .header p { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+
+  /* ===== SCREEN TRANSITIONS ===== */
+  .screen { display: none; animation: fadeIn 0.3s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ===== LEVEL SELECT ===== */
+  .level-select { padding: 28px 24px; }
+  .level-select h2 { text-align: center; font-size: 18px; color: #333; margin-bottom: 6px; }
+  .level-select .subtitle { text-align: center; font-size: 13px; color: #666; margin-bottom: 24px; }
+
+  .level-cards { display: flex; flex-direction: column; gap: 14px; }
+
+  .level-card {
+    border-radius: 14px;
+    padding: 18px 20px;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    text-align: left;
+  }
+  .level-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
+  .level-card:active { transform: translateY(0); }
+
+  .level-card.beginner { background: #e8f8f5; border-color: #27ae60; }
+  .level-card.intermediate { background: #fef9e7; border-color: #f39c12; }
+  .level-card.advanced { background: #fdedec; border-color: #e74c3c; }
+
+  .level-icon { font-size: 36px; min-width: 44px; text-align: center; }
+  .level-info h3 { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+  .level-card.beginner .level-info h3 { color: #1e8449; }
+  .level-card.intermediate .level-info h3 { color: #d68910; }
+  .level-card.advanced .level-info h3 { color: #c0392b; }
+  .level-info p { font-size: 12px; color: #555; line-height: 1.5; }
+
+  .level-badge {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+    min-width: 56px;
+    text-align: center;
+  }
+  .level-card.beginner .level-badge { background: #27ae60; color: #fff; }
+  .level-card.intermediate .level-badge { background: #f39c12; color: #fff; }
+  .level-card.advanced .level-badge { background: #e74c3c; color: #fff; }
+
+  /* ===== QUIZ SCREEN ===== */
+  .quiz-screen { padding: 0; }
+
+  .quiz-top-bar {
+    padding: 14px 20px 10px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .back-btn {
+    background: none;
+    border: none;
+    font-size: 13px;
+    color: #2e86c1;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .back-btn:hover { background: #e8f4fd; }
+
+  .level-tag {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 12px;
+    border-radius: 20px;
+    color: #fff;
+  }
+  .level-tag.beginner { background: #27ae60; }
+  .level-tag.intermediate { background: #f39c12; }
+  .level-tag.advanced { background: #e74c3c; }
+
+  .score-display { font-size: 13px; color: #555; font-weight: 600; }
+
+  /* Progress */
+  .progress-area { padding: 12px 20px 6px; }
+  .progress-text { font-size: 12px; color: #888; margin-bottom: 6px; text-align: right; }
+  .progress-bar-bg {
+    background: #eee;
+    border-radius: 10px;
+    height: 8px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 10px;
+    background: linear-gradient(90deg, #27ae60, #2ecc71);
+    transition: width 0.4s ease;
+  }
+
+  /* Question */
+  .question-area { padding: 20px 20px 14px; }
+  .question-category {
+    font-size: 11px;
+    font-weight: 700;
+    color: #2e86c1;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+  }
+  .question-text {
+    font-size: 17px;
+    font-weight: 700;
+    color: #222;
+    line-height: 1.55;
+  }
+
+  /* Choices */
+  .choices { padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 10px; }
+
+  .choice-btn {
+    background: #f8f9fa;
+    border: 2px solid #dee2e6;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 15px;
+    color: #333;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    line-height: 1.4;
+  }
+  .choice-btn:hover:not(:disabled) { background: #e8f4fd; border-color: #2e86c1; }
+  .choice-btn:disabled { cursor: default; }
+
+  .choice-label {
+    min-width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #dee2e6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #555;
+    flex-shrink: 0;
+  }
+
+  .choice-btn.correct { background: #e8f8f5; border-color: #27ae60; color: #1e8449; }
+  .choice-btn.correct .choice-label { background: #27ae60; color: #fff; }
+  .choice-btn.wrong { background: #fdedec; border-color: #e74c3c; color: #c0392b; }
+  .choice-btn.wrong .choice-label { background: #e74c3c; color: #fff; }
+
+  /* Explanation */
+  .explanation-box {
+    margin: 0 20px 16px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    display: none;
+  }
+  .explanation-box.correct { background: #e8f8f5; border-left: 4px solid #27ae60; color: #1a5276; }
+  .explanation-box.wrong { background: #fdedec; border-left: 4px solid #e74c3c; color: #922b21; }
+  .explanation-box .exp-title { font-weight: 700; margin-bottom: 4px; font-size: 14px; }
+
+  .next-btn {
+    display: block;
+    margin: 0 20px 20px;
+    width: calc(100% - 40px);
+    background: linear-gradient(135deg, #1a5276, #2e86c1);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: none;
+    transition: all 0.2s;
+  }
+  .next-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* ===== RESULT SCREEN ===== */
+  .result-screen { padding: 28px 24px; text-align: center; }
+  .result-trophy { font-size: 64px; margin-bottom: 12px; }
+  .result-screen h2 { font-size: 22px; font-weight: 700; color: #222; margin-bottom: 6px; }
+  .result-subtitle { font-size: 14px; color: #555; margin-bottom: 24px; }
+
+  .score-circle {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1a5276, #2e86c1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+    box-shadow: 0 8px 30px rgba(46,134,193,0.4);
+  }
+  .score-num { font-size: 42px; font-weight: 700; color: #fff; line-height: 1; }
+  .score-label { font-size: 13px; color: rgba(255,255,255,0.8); margin-top: 4px; }
+
+  .result-message {
+    background: #f8f9fa;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 24px;
+    font-size: 15px;
+    color: #333;
+    line-height: 1.6;
+  }
+
+  .result-buttons { display: flex; flex-direction: column; gap: 10px; }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #1a5276, #2e86c1);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary:hover { opacity: 0.9; }
+
+  .btn-secondary {
+    background: #fff;
+    color: #2e86c1;
+    border: 2px solid #2e86c1;
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { background: #e8f4fd; }
+
+  /* review list */
+  .review-section { margin-top: 24px; text-align: left; }
+  .review-section h3 { font-size: 15px; font-weight: 700; color: #555; margin-bottom: 12px; border-bottom: 2px solid #eee; padding-bottom: 8px; }
+  .review-item { padding: 10px 0; border-bottom: 1px solid #f0f0f0; display: flex; align-items: flex-start; gap: 10px; }
+  .review-icon { font-size: 16px; min-width: 24px; }
+  .review-q { font-size: 13px; color: #333; line-height: 1.4; }
+  .review-a { font-size: 12px; color: #2e86c1; font-weight: 600; margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo">⚽</div>
+    <h1>少年サッカー審判 学習クイズ</h1>
+    <p>船橋市サッカー協会 第４種委員会 ハンドブックより</p>
+  </div>
+
+  <!-- LEVEL SELECT SCREEN -->
+  <div id="levelScreen" class="screen active">
+    <div class="level-select">
+      <h2>レベルを選択してください</h2>
+      <p class="subtitle">各レベル10問・3択形式</p>
+      <div class="level-cards">
+        <div class="level-card beginner" onclick="startQuiz('beginner')">
+          <div class="level-icon">🟢</div>
+          <div class="level-info">
+            <h3>初級</h3>
+            <p>基本的なルールや審判の服装・持ち物など<br>審判を始めたばかりの方向け</p>
+          </div>
+          <div class="level-badge">10問</div>
+        </div>
+        <div class="level-card intermediate" onclick="startQuiz('intermediate')">
+          <div class="level-icon">🟡</div>
+          <div class="level-info">
+            <h3>中級</h3>
+            <p>ミニサッカー・8人制の競技規則の詳細<br>フィールド寸法や再開方法など</p>
+          </div>
+          <div class="level-badge">10問</div>
+        </div>
+        <div class="level-card advanced" onclick="startQuiz('advanced')">
+          <div class="level-icon">🔴</div>
+          <div class="level-info">
+            <h3>上級</h3>
+            <p>特殊ケースや判定の細かい規則<br>審判IDや帯同規定など実務問題</p>
+          </div>
+          <div class="level-badge">10問</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div id="quizScreen" class="screen">
+    <div class="quiz-top-bar">
+      <button class="back-btn" onclick="goToLevelSelect()">← レベル選択</button>
+      <span id="levelTag" class="level-tag"></span>
+      <span class="score-display">スコア: <span id="scoreDisplay">0</span>/<span id="totalDisplay">10</span></span>
+    </div>
+    <div class="progress-area">
+      <div class="progress-text"><span id="qNum">1</span> / <span id="qTotal">10</span></div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="question-area">
+      <div class="question-category" id="qCategory"></div>
+      <div class="question-text" id="qText"></div>
+    </div>
+    <div class="choices" id="choicesArea"></div>
+    <div class="explanation-box" id="explanationBox">
+      <div class="exp-title" id="expTitle"></div>
+      <div id="expText"></div>
+    </div>
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">次の問題 →</button>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="resultScreen" class="screen">
+    <div class="result-screen">
+      <div class="result-trophy" id="resultTrophy"></div>
+      <h2 id="resultTitle"></h2>
+      <p class="result-subtitle" id="resultSubtitle"></p>
+      <div class="score-circle">
+        <div class="score-num" id="finalScore"></div>
+        <div class="score-label">/ 10点</div>
+      </div>
+      <div class="result-message" id="resultMessage"></div>
+      <div class="result-buttons">
+        <button class="btn-primary" onclick="retryQuiz()">🔄 同じレベルでもう一度</button>
+        <button class="btn-secondary" onclick="goToLevelSelect()">📋 レベル選択に戻る</button>
+      </div>
+      <div class="review-section">
+        <h3>📝 間違えた問題の復習</h3>
+        <div id="reviewList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = {
+  beginner: [
+    {
+      category: "用具・ボール",
+      q: "ミニサッカーで使用するボールは何号球ですか？",
+      choices: ["3号球", "4号球", "5号球"],
+      answer: 1,
+      explanation: "ミニサッカーではサッカー4号球を使用します。ミニサッカーは1〜4年生向けの小学生の大会で行われます。"
+    },
+    {
+      category: "フィールド",
+      q: "ミニサッカーのフィールドの長さ（縦）として正しいものはどれですか？",
+      choices: ["20〜30m", "30〜40m", "40〜50m"],
+      answer: 1,
+      explanation: "ミニサッカーのフィールドの長さは30〜40m、幅は20〜25mです。"
+    },
+    {
+      category: "競技者",
+      q: "ミニサッカーは1チーム何人の競技者で行われますか？",
+      choices: ["4人", "5人", "7人"],
+      answer: 1,
+      explanation: "ミニサッカーは5人の競技者からなる2つのチームで行われます。試合開始時にいずれかのチームが5人未満の場合は試合を開始しません（不戦敗）。"
+    },
+    {
+      category: "審判の服装",
+      q: "審判が着用する審判服の色は何色ですか？",
+      choices: ["白", "青", "黒"],
+      answer: 2,
+      explanation: "黒の審判服を着用します。ハーフパンツは審判服ではありません。また、装飾品はテープで巻いても不可です。"
+    },
+    {
+      category: "試合時間",
+      q: "ミニサッカーの予選・決勝トーナメントの前半・後半はそれぞれ何分ですか？",
+      choices: ["各8分", "各10分", "各15分"],
+      answer: 1,
+      explanation: "ミニサッカーの試合時間は「前半10分－ハーフタイム5分－後半10分」です。タイムアウトはなく、延長戦も行いません。"
+    },
+    {
+      category: "審判の準備",
+      q: "審判は試合開始の何時間前に会場に到着すべきですか？",
+      choices: ["30分前", "1時間前", "2時間前"],
+      answer: 1,
+      explanation: "審判は用具をチェックし、試合開始1時間前には会場に到着します。会場に着いたら係員に報告し、本部に審判IDカードを提示します。"
+    },
+    {
+      category: "帯同審判",
+      q: "通常の大会（ミニサッカー以外）でチームが帯同しなければならない審判は最低何名ですか？",
+      choices: ["1名以上", "2名以上", "3名以上"],
+      answer: 1,
+      explanation: "1チーム2名以上の審判を帯同していること（ミニサッカー大会は1名以上の帯同）。審判服は黒を着用すること。"
+    },
+    {
+      category: "審判の用具",
+      q: "審判が右袖につけるものはどれですか？",
+      choices: ["ホイッスル", "リスペクトワッペン", "審判番号"],
+      answer: 1,
+      explanation: "リスペクトワッペンを右袖につけます。笛（ホイッスル）・時計2個・トスコイン・黄・赤・緑のカードも必ず持ちましょう。"
+    },
+    {
+      category: "タイムアウト",
+      q: "ミニサッカーではタイムアウトを取ることができますか？",
+      choices: ["1試合1回取れる", "ハーフタイムのみ", "タイムアウトはない"],
+      answer: 2,
+      explanation: "ミニサッカーにタイムアウトはありません。また延長戦も行いません。"
+    },
+    {
+      category: "コーナーアーク",
+      q: "ミニサッカーのコーナーアークの半径はどれですか？",
+      choices: ["25cm", "50cm", "1m"],
+      answer: 0,
+      explanation: "ミニサッカーのコーナーアークは半径25cmの四分円を描きます。（8人制・11人制のコーナーアークは半径1mです）"
+    }
+  ],
+
+  intermediate: [
+    {
+      category: "ゴールキーパー",
+      q: "ミニサッカーでGKがボールを手でコントロールしている間に4秒を超えた場合、相手チームに何が与えられますか？",
+      choices: ["ペナルティーキック", "コーナーキック", "間接フリーキック"],
+      answer: 1,
+      explanation: "GKがボールを手から離すまでに4秒を超えた場合、コーナーキックを相手チームに与えます。ミニサッカーの独自ルールです。"
+    },
+    {
+      category: "キックオフ",
+      q: "ミニサッカーではキックオフから直接得点することができますか？",
+      choices: ["できる", "できない", "ゴールに向かった場合のみできる"],
+      answer: 1,
+      explanation: "ミニサッカーではキックオフから直接得点することはできません。キックオフシュートが決まっても得点にならず、ゴールクリアランスで再開します。"
+    },
+    {
+      category: "反則",
+      q: "ミニサッカーでスライディングタックルは認められますか？",
+      choices: ["認められる", "GKのみ認められる", "禁止（直接フリーキック）"],
+      answer: 2,
+      explanation: "スライディングタックルは禁止です（GK・フィールドプレーヤーともに禁止）。違反した場合は相手チームに直接フリーキックを与えます。ただし自分のPA内のGKが、不用意・無謀・過剰な力でない手からのスライディングは認められます。"
+    },
+    {
+      category: "フリーキック",
+      q: "ミニサッカーでフリーキックに対して、相手競技者はボールから何m以上離れなければなりませんか？",
+      choices: ["3m", "5m", "9.15m"],
+      answer: 1,
+      explanation: "ミニサッカーではフリーキックに対して相手競技者はボールから少なくとも5m離れなければなりません（通常の11人制は9.15m）。"
+    },
+    {
+      category: "キックイン",
+      q: "ミニサッカーでキックインから直接得点することができますか？",
+      choices: ["できる", "できない（間接フリーキック扱い）", "ゴールに向かった場合のみできる"],
+      answer: 1,
+      explanation: "キックインから直接得点できません（間接フリーキック扱い）。守備側の競技者はキックインを行う地点から5m以上離れなければなりません。"
+    },
+    {
+      category: "4秒ルール",
+      q: "ミニサッカーの4秒ルール（キックイン・フリーキック等を4秒以内に行わない）に違反した場合、相手に何が与えられますか？",
+      choices: ["直接フリーキック", "間接フリーキック", "ペナルティーキック"],
+      answer: 1,
+      explanation: "ボールを保持してから4秒以内にキックイン・フリーキック・コーナーキック・ゴールクリアランスを行わないとき、相手チームに間接フリーキックを与えます。"
+    },
+    {
+      category: "フィールド寸法",
+      q: "ミニサッカーのフィールドでペナルティーマークはゴールポストの中央から何mですか？",
+      choices: ["5m", "6m", "8m"],
+      answer: 1,
+      explanation: "ミニサッカーのペナルティーマークはゴールポストの中央から6mのペナルティーエリアのライン上に描きます。"
+    },
+    {
+      category: "ゴールクリアランス",
+      q: "ミニサッカーのゴールクリアランスでボールがノーバウンドでハーフウェーラインを越えた場合どうなりますか？",
+      choices: ["ゴールクリアランスのやり直し", "ボールが通過したHWライン上から相手チームに間接フリーキック", "相手チームにコーナーキック"],
+      answer: 1,
+      explanation: "ゴールクリアランスでノーバウンドでハーフウェーラインを越えてはいけません。越えた場合はボールが通過したハーフウェーライン上から相手チームに間接フリーキックを与えます。"
+    },
+    {
+      category: "フィールド寸法",
+      q: "少年用8人制フィールドのPKマーク（ペナルティーマーク）はゴールから何mですか？",
+      choices: ["7m", "8m", "11m"],
+      answer: 1,
+      explanation: "少年用8人制フィールドのPKマークはゴールから8mです。また6年生大会（11人制規格）のPKマークも8mです。通常の11人制（フルサイズ）では11mです。"
+    },
+    {
+      category: "ミニサッカーの審判",
+      q: "ミニサッカーでは何審判方式で行われますか？",
+      choices: ["主審1人のみ", "第1審判・第2審判によるサイドライン方式", "主審1人・副審2人"],
+      answer: 1,
+      explanation: "ミニサッカーは第1審判・第2審判によるサイドライン方式です。第2審判も笛を使用でき、両者とも警告・退場を命ずることができます。不一致があった場合は第1審判の決定が優先されます。"
+    }
+  ],
+
+  advanced: [
+    {
+      category: "競技者数・不戦敗",
+      q: "ミニサッカーで退場により競技者が何人未満になった場合、不戦敗となりますか？",
+      choices: ["2人未満", "3人未満", "4人未満"],
+      answer: 1,
+      explanation: "退場によって競技者が3人未満となった場合は不戦敗です。ただし5人未満でも3人以上であれば試合を続けることができます。"
+    },
+    {
+      category: "GKのスライディング",
+      q: "ミニサッカーで自分のペナルティーエリア内のGKが足からスライディングタックルをした場合、どうなりますか？",
+      choices: ["直接フリーキック", "ペナルティーキック（PK）", "間接フリーキック"],
+      answer: 1,
+      explanation: "自分のペナルティーエリア内のGKが足からスライディングタックルをした場合はPK（ペナルティーキック）となります。なお手からのスライディングは不用意・無謀・過剰な力でなければ認められます。"
+    },
+    {
+      category: "ゴールクリアランス",
+      q: "ミニサッカーでGKがゴールクリアランスを行う際、ボールが手から離れる前にペナルティーエリアからボールが出た場合はどうなりますか？",
+      choices: ["ハンドリングの反則でペナルティーキック", "キーパースローのやり直し", "相手に間接フリーキック"],
+      answer: 1,
+      explanation: "投げるときに手からボールが離れる前に、ペナルティーエリアからボールが出た場合はハンドリングの反則ではなく、キーパースローのやり直しを行います（インプレー中はハンドリングとなります）。"
+    },
+    {
+      category: "ペナルティーキック",
+      q: "ミニサッカーのペナルティーキックで、キッカー以外の競技者はペナルティーマークから何m以上離れなければなりませんか？",
+      choices: ["3m以上", "5m以上", "9.15m以上"],
+      answer: 1,
+      explanation: "ミニサッカーのPKで、キッカー以外はピッチ内でペナルティーエリアから出るとともに、ペナルティーマークから5m以上離れ、ペナルティーマークの後方に位置します。"
+    },
+    {
+      category: "交代ゾーン",
+      q: "ミニサッカーの交代ゾーンはハーフウェーラインから何m離れたところに設置しますか？",
+      choices: ["2m", "3m", "5m"],
+      answer: 1,
+      explanation: "交代ゾーンはハーフウェーラインから3m離れたところに、フィールドの外側にタッチラインと直角のマークをつけます。このマークは40cmの長さで描きます（両側合計6mの交代ゾーン）。"
+    },
+    {
+      category: "GKのドロップキック",
+      q: "ミニサッカーでGKがインプレー中にドロップキック（ワンバウンド以上で蹴る）した場合、ハーフウェーラインを越えてもよいですか？",
+      choices: ["越えてはいけない", "越えてもよい", "ゴールに向かう場合のみ越えてもよい"],
+      answer: 1,
+      explanation: "スローイン・パントキック（ノーバウンドで蹴る）はノーバウンドでHWラインを越えてはいけませんが、ドロップキック（ワンバウンド以上で蹴る）はハーフウェーラインを越えてもよいです。"
+    },
+    {
+      category: "帯同審判・ID",
+      q: "帯同審判が審判IDカードを忘れた場合、どうすれば不戦敗を免れますか？",
+      choices: ["その試合が始まるまでに取りに帰り提示する", "その日の試合が終わるまでに取りに帰り提示する", "翌日提示すればよい"],
+      answer: 1,
+      explanation: "忘れた場合は、その日の試合が終わるまでに取りに帰り、会場責任者に提示します。提示できない場合は、その日の対戦をすべて不戦敗（0-6）扱いとなります。"
+    },
+    {
+      category: "審判ID・第2登録",
+      q: "他県で取得した審判IDで千葉県の大会に帯同審判として参加するには何が必要ですか？",
+      choices: ["そのまま使用できる", "千葉県サッカー協会に第2登録を行い許可証を取得する", "千葉県で審判資格を再取得する"],
+      answer: 1,
+      explanation: "他県で取得した場合、千葉県サッカー協会に第2登録を行う必要があり、その際に発行される許可証を他県で取得したIDカードとともに提示しなければなりません。第2登録なしの他県IDのみの提示は帯同審判とみなされません。"
+    },
+    {
+      category: "ゴールクリアランス再開",
+      q: "ミニサッカーのゴールクリアランスで、インプレーになる前に相手競技者がペナルティーエリア内に入った場合どうなりますか？",
+      choices: ["ペナルティーキック", "ゴールクリアランスのやり直し", "間接フリーキック"],
+      answer: 1,
+      explanation: "インプレーになる前に相手競技者がペナルティーエリア内に入った場合は、ゴールクリアランスのやり直しを行います。ボールが明らかに動いたときにインプレーとなります。"
+    },
+    {
+      category: "順位決定",
+      q: "ミニサッカーの予選リーグで同じ勝ち点の場合、順位を決定する最初の基準は何ですか？",
+      choices: ["対戦結果", "得失点差", "総得点"],
+      answer: 1,
+      explanation: "同じ勝ち点の場合は①得失点差②総得点③対戦結果④PKにより順位を決定します。"
+    }
+  ]
+};
+
+let currentLevel = '';
+let currentQuestions = [];
+let currentIndex = 0;
+let score = 0;
+let userAnswers = [];
+let answered = false;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startQuiz(level) {
+  currentLevel = level;
+  currentQuestions = shuffle([...QUESTIONS[level]]);
+  currentIndex = 0;
+  score = 0;
+  userAnswers = [];
+  answered = false;
+
+  const tagEl = document.getElementById('levelTag');
+  const labels = { beginner: '初級', intermediate: '中級', advanced: '上級' };
+  tagEl.textContent = labels[level];
+  tagEl.className = 'level-tag ' + level;
+
+  document.getElementById('totalDisplay').textContent = currentQuestions.length;
+  showScreen('quizScreen');
+  renderQuestion();
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function renderQuestion() {
+  const q = currentQuestions[currentIndex];
+  answered = false;
+
+  document.getElementById('qNum').textContent = currentIndex + 1;
+  document.getElementById('qTotal').textContent = currentQuestions.length;
+  document.getElementById('progressFill').style.width = (currentIndex / currentQuestions.length * 100) + '%';
+  document.getElementById('scoreDisplay').textContent = score;
+  document.getElementById('qCategory').textContent = q.category;
+  document.getElementById('qText').textContent = q.q;
+
+  const choicesArea = document.getElementById('choicesArea');
+  choicesArea.innerHTML = '';
+  const labels = ['A', 'B', 'C'];
+  q.choices.forEach((choice, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.innerHTML = `<span class="choice-label">${labels[i]}</span><span>${choice}</span>`;
+    btn.onclick = () => selectAnswer(i);
+    choicesArea.appendChild(btn);
+  });
+
+  const expBox = document.getElementById('explanationBox');
+  expBox.style.display = 'none';
+  expBox.className = 'explanation-box';
+
+  document.getElementById('nextBtn').style.display = 'none';
+}
+
+function selectAnswer(chosen) {
+  if (answered) return;
+  answered = true;
+
+  const q = currentQuestions[currentIndex];
+  const isCorrect = chosen === q.answer;
+  if (isCorrect) score++;
+  userAnswers.push({ q, chosen, correct: isCorrect });
+
+  const btns = document.querySelectorAll('.choice-btn');
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.answer) btn.classList.add('correct');
+    else if (i === chosen && !isCorrect) btn.classList.add('wrong');
+  });
+
+  const expBox = document.getElementById('explanationBox');
+  expBox.style.display = 'block';
+  expBox.className = 'explanation-box ' + (isCorrect ? 'correct' : 'wrong');
+  document.getElementById('expTitle').textContent = isCorrect ? '✅ 正解！' : '❌ 不正解';
+  document.getElementById('expText').textContent = q.explanation;
+
+  document.getElementById('scoreDisplay').textContent = score;
+
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.style.display = 'block';
+  const isLast = currentIndex === currentQuestions.length - 1;
+  nextBtn.textContent = isLast ? '結果を見る 🏆' : '次の問題 →';
+}
+
+function nextQuestion() {
+  currentIndex++;
+  if (currentIndex >= currentQuestions.length) {
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResult() {
+  document.getElementById('progressFill').style.width = '100%';
+  showScreen('resultScreen');
+
+  const pct = score / currentQuestions.length;
+  let trophy, title, subtitle, message;
+
+  if (pct === 1) {
+    trophy = '🏆'; title = '完璧！'; subtitle = '全問正解おめでとうございます！';
+    message = 'すばらしい！すべての問題に正解しました。次のレベルにも挑戦してみましょう！';
+  } else if (pct >= 0.8) {
+    trophy = '🥇'; title = 'すばらしい！'; subtitle = '上位レベルに挑戦しましょう！';
+    message = 'とても良い成績です！間違えた問題を復習してさらに実力を磨きましょう。';
+  } else if (pct >= 0.6) {
+    trophy = '🥈'; title = 'よくできました'; subtitle = 'もう少しで合格レベルです！';
+    message = '合格ラインに近いです！間違えた問題を重点的に復習しましょう。';
+  } else if (pct >= 0.4) {
+    trophy = '🥉'; title = 'もう少し！'; subtitle = '復習してもう一度チャレンジ！';
+    message = 'ルールの確認が必要です。解説をよく読んで復習しましょう。';
+  } else {
+    trophy = '📚'; title = '要復習'; subtitle = 'ハンドブックで基礎から確認しよう';
+    message = 'まずはハンドブックを読み直して、基本ルールをしっかり覚えましょう！';
+  }
+
+  document.getElementById('resultTrophy').textContent = trophy;
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultSubtitle').textContent = subtitle;
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('resultMessage').textContent = message;
+
+  const wrongAnswers = userAnswers.filter(a => !a.correct);
+  const reviewList = document.getElementById('reviewList');
+  if (wrongAnswers.length === 0) {
+    reviewList.innerHTML = '<p style="color:#27ae60;font-weight:600;padding:8px 0;">全問正解！復習する問題はありません 🎉</p>';
+  } else {
+    reviewList.innerHTML = wrongAnswers.map(a => `
+      <div class="review-item">
+        <span class="review-icon">❌</span>
+        <div>
+          <div class="review-q">${a.q.q}</div>
+          <div class="review-a">正解: ${a.q.choices[a.q.answer]}</div>
+          <div style="font-size:12px;color:#666;margin-top:2px;">${a.q.explanation}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+function retryQuiz() {
+  startQuiz(currentLevel);
+}
+
+function goToLevelSelect() {
+  showScreen('levelScreen');
+}
+</script>
+</body>
+</html>
